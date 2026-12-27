@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>دوستت دارم</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#05030f;
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    -webkit-tap-highlight-color:transparent}
+  #bg{position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(circle at 22% 18%, rgba(0,132,255,.42), transparent 58%),
+      radial-gradient(circle at 80% 82%, rgba(255,58,175,.38), transparent 58%),
+      radial-gradient(circle at 50% 50%, #131236 0%, #060416 72%)}
+  canvas{position:fixed;inset:0;z-index:1;display:block;width:100%;height:100%;
+    touch-action:none;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  #hint{position:fixed;z-index:2;left:0;right:0;bottom:16px;text-align:center;
+    color:#93a0d8;font-size:12.5px;letter-spacing:.3px;pointer-events:none;
+    transition:opacity .9s ease;padding:0 12px}
+  #hint.hide{opacity:0}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="cv"></canvas>
+<div id="hint">بکش تا بچرخه · با دو انگشت یا چرخ ماوس زوم کن</div>
+<script>
+(function(){
+  'use strict';
+
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var hint = document.getElementById('hint');
+
+  var WORDS = [
+    'دوستت دارم','I love you','Te quiero','Te amo','Je t\u2019aime','Ich liebe dich',
+    'Ti amo','Eu te amo','Я тебя люблю','أحبك','Seni seviyorum','我爱你','愛してる',
+    '사랑해','मैं तुमसे प्यार करता हूँ','मैं तुमसे प्यार करती हूँ',
+    'আমি তোমাকে ভালোবাসি','میں تم سے پیار کرتا ہوں','Σ\u2019αγαπώ','Kocham cię',
+    'Ik hou van je','Jag älskar dig','Jeg elsker deg','Jeg elsker dig','Rakastan sinua',
+    'Miluji tě','Ľúbim ťa','Szeretlek','Te iubesc','Обичам те','Я тебе кохаю',
+    'Волим те','Volim te','T\u2019estimo','Aku cinta kamu','Saya cintakan awak',
+    'Mahal kita','ฉันรักเธอ','Anh yêu em','Em yêu anh','אני אוהב אותך','Nakupenda',
+    'እወድሃለሁ','Ina sonka','Mo nifẹ rẹ','Ngiyakuthanda','Ek is lief vir jou',
+    'Ég elska þig','Ma armastan sind','Es tevi mīlu','Aš tave myliu','Të dua',
+    'Те сакам','მიყვარხარ','Ես քեզ սիրում եմ','Səni sevirəm','Мен сені сүйемін',
+    'Men seni sevaman','Мен сени сүйөм','عاشقتم','Mi amas vin','Te amo',
+    'Mwen renmen ou','Is breá liom tú','Rwy\u2019n dy garu di','ང་ཁྱེད་ལ་དགའ་པོ་ཡོད།',
+    'ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു','நான் உன்னை காதலிக்கிறேன்','నేను నిన్ను ప్రేమిస్తున్నాను',
+    'ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ','माझं तुझ्यावर प्रेम आहे','ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ',
+    'Ndinokuda','Ndiyakuthanda','Damala nob','Gihigugma ko ikaw','Ti tengu caru',
+    'Quérote','Maite zaitut','Я цябе кахаю','Ман туро дӯст медорам',
+    'Би чамд хайртай','ချစ်တယ်','ខ្ញុំស្រលាញ់អ្នក','ຂ້ອຍຮັກເຈົ້າ',
+    'Aloha wau iā ʻoe','Ka aroha ahau ki a koe','Ou te alofa ia te oe',
+    'Jeg elsker deg','Milujem ťa','Volim te','Ljubim te','Te dua','Volim te',
+    'S\'agapo','Mən səni sevirəm','Tebe kocham','Doustet daram'
+  ];
+
+  var FONT = '"Segoe UI","Noto Sans","Noto Naskh Arabic","Vazirmatn",Tahoma,sans-serif';
+
+  // ---------- points on sphere ----------
+  var N = WORDS.length;
+  var GA = Math.PI * (3 - Math.sqrt(5));
+  var pts = [];
+  for (var i = 0; i < N; i++) {
+    var y = 1 - (i / (N - 1)) * 2;
+    var r = Math.sqrt(Math.max(0, 1 - y * y));
+    var th = GA * i;
+    pts.push({
+      w: WORDS[i],
+      x: Math.cos(th) * r,
+      y: y,
+      z: Math.sin(th) * r,
+      hue: 208 + 128 * (1 - (y + 1) / 2),   // آبی → صورتی
+      sx: 0, sy: 0, sc: 0, d: 0, t: 0
+    });
+  }
+
+  // ---------- canvas sizing ----------
+  var W = 0, H = 0, cx = 0, cy = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.max(1, Math.round(W * dpr));
+    cv.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H / 2;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 180); });
+
+  // ---------- state ----------
+  var CAM = 3.2;
+  var rotY = 0.4, rotX = -0.15;
+  var velY = 0, velX = 0;
+  var zoom = 1, targetZoom = 1;
+  var AUTO = 0.17;            // auto spin, rad/s
+  var dragging = false;
+  var list = [];
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function smooth(e0, e1, x) {
+    var t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  // ---------- render ----------
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    if (!(dt > 0)) dt = 0.016;
+    last = now;
+
+    if (!dragging) {
+      var ease = 1 - Math.pow(0.12, dt);
+      velY = velY * (1 - ease) + AUTO * ease;
+      velX = velX * Math.pow(0.05, dt);
+    }
+    rotY += velY * dt;
+    rotX = clamp(rotX + velX * dt, -0.95, 0.95);
+    zoom += (targetZoom - zoom) * Math.min(1, dt * 9);
+
+    ctx.clearRect(0, 0, W, H);
+
+    var f = Math.min(W, H) * 0.92 * zoom;
+    var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    var cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+    list.length = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      var x = p.x * cosY + p.z * sinY;
+      var z = -p.x * sinY + p.z * cosY;
+      var yy = p.y * cosX - z * sinX;
+      var zz = p.y * sinX + z * cosX;
+      var depth = CAM - zz;
+      if (depth < 0.4) continue;
+      var sc = f / depth;
+      p.sx = cx + x * sc;
+      p.sy = cy + yy * sc;
+      p.sc = sc;
+      p.d = depth;
+      p.t = (zz + 1) / 2;
+      if (p.sx < -300 || p.sx > W + 300 || p.sy < -200 || p.sy > H + 200) continue;
+      list.push(p);
+    }
+    list.sort(function (a, b) { return b.d - a.d; });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (var k = 0; k < list.length; k++) {
+      var q = list[k];
+      if (q.t < 0.3) continue;
+      var a = 0.09 + 0.91 * smooth(0.3, 0.86, q.t);
+      var size = Math.max(7, 0.09 * q.sc);
+      var light = 60 + 20 * q.t;
+      ctx.font = '700 ' + size.toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = 'hsla(' + q.hue.toFixed(0) + ',100%,' + light.toFixed(0) + '%,' + a.toFixed(3) + ')';
+      ctx.shadowColor = 'hsla(' + q.hue.toFixed(0) + ',100%,66%,' + (0.5 * a).toFixed(3) + ')';
+      ctx.shadowBlur = size * 0.65;
+      ctx.fillText(q.w, q.sx, q.sy);
+    }
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- interaction ----------
+  var ptrs = new Map();
+  var lastPX = 0, lastPY = 0, lastMT = 0;
+  var pinchD = 0, pinchZ0 = 1;
+
+  function dist2() {
+    var a = [];
+    ptrs.forEach(function (v) { a.push(v); });
+    if (a.length < 2) return 0;
+    return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+  }
+  function anyPos() {
+    var v = null;
+    ptrs.forEach(function (p) { if (!v) v = p; });
+    return v;
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    hint.classList.add('hide');
+    if (ptrs.size === 1) {
+      dragging = true;
+      cv.classList.add('dragging');
+      var p = anyPos();
+      lastPX = p.x; lastPY = p.y;
+      lastMT = performance.now();
+      velX = 0; velY = 0;
+    } else if (ptrs.size === 2) {
+      dragging = false;
+      cv.classList.remove('dragging');
+      pinchD = dist2();
+      pinchZ0 = targetZoom;
+    }
+  });
+
+  cv.addEventListener('pointermove', function (e) {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (ptrs.size === 1 && dragging) {
+      var now = performance.now();
+      var dt = Math.max(8, now - lastMT) / 1000;
+      var dx = e.clientX - lastPX;
+      var dy = e.clientY - lastPY;
+      lastPX = e.clientX; lastPY = e.clientY; lastMT = now;
+      rotY += dx * 0.0065;
+      rotX = clamp(rotX + dy * 0.0055, -0.95, 0.95);
+      velY = clamp(dx * 0.0065 / dt, -9, 9);
+      velX = clamp(dy * 0.0055 / dt, -6, 6);
+    } else if (ptrs.size === 2) {
+      var d = dist2();
+      if (pinchD > 4 && d > 4) {
+        targetZoom = clamp(pinchZ0 * (d / pinchD), 0.65, 3.4);
+      }
+    }
+  });
+
+  function release(e) {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size === 0) {
+      dragging = false;
+      cv.classList.remove('dragging');
+      pinchD = 0;
+    } else if (ptrs.size === 1) {
+      dragging = true;
+      cv.classList.add('dragging');
+      var p = anyPos();
+      lastPX = p.x; lastPY = p.y;
+      lastMT = performance.now();
+      pinchD = 0;
+    }
+  }
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    targetZoom = clamp(targetZoom * Math.exp(-e.deltaY * 0.0013), 0.65, 3.4);
+    hint.classList.add('hide');
+  }, { passive: false });
+
+  cv.addEventListener('dblclick', function () {
+    targetZoom = targetZoom > 1.15 ? 1 : 1.9;
+  });
+
+  // iOS pinch (Safari gesture events)
+  var gz0 = 1;
+  cv.addEventListener('gesturestart', function (e) { e.preventDefault(); gz0 = targetZoom; });
+  cv.addEventListener('gesturechange', function (e) {
+    e.preventDefault();
+    targetZoom = clamp(gz0 * e.scale, 0.65, 3.4);
+    hint.classList.add('hide');
+  });
+  cv.addEventListener('gestureend', function (e) { e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
