@@ -56,27 +56,109 @@
     'Би чамд хайртай','ချစ်တယ်','ខ្ញុំស្រលាញ់អ្នក','ຂ້ອຍຮັກເຈົ້າ',
     'Aloha wau iā ʻoe','Ka aroha ahau ki a koe','Ou te alofa ia te oe',
     'Jeg elsker deg','Milujem ťa','Volim te','Ljubim te','Te dua','Volim te',
-    'S\'agapo','Mən səni sevirəm','Tebe kocham','Doustet daram'
+    'S\'agapo','Mən səni sevirəm','Tebe kocham','Doustet daram',
+    'Miluji tě','Volím tě','Kocham cię','Ich hab dich lieb','Jeg er glad i deg',
+    'Δεν μπορώ χωρίς εσένα','Nakupenda sana','Wo ai ni','Aishiteru','Saranghae',
+    'T’estimo molt','Quiero estar contigo','Tu es mon amour','You are my world',
+    'تو را می‌پرستم','عشق منی','جانمی','دلبرم','Vull estar amb tu','Szeretlek nagyon',
+    'Ti voglio bene','Sei tutto per me','Milujem ťa veľmi','I’m in love with you',
+    'Du bist mein Herz','Jij bent mijn leven','Eu amo você','Você é meu mundo',
+    'Ты моя жизнь','Мен сені жақсы көремін','Ana bahebak','أحبك جداً','मेरे दिल की धड़कन',
+    'আমার ভালোবাসা','Saya sayang awak','Ik hou heel veel van je','Alles für dich',
+    'Kärlek till dig','Sinun rakkauteen','Te dua shumë','Volim te jako',
+    'Moj svet si ti','Sen benim herşeyimsin','사랑해요','我永远爱你','ずっと好きだよ',
+    'Ndinokuda zvakanyanya','Ndiyakuthanda kakhulu','Mo nifẹ rẹ gan','Nakupenda milele'
   ];
 
   var FONT = '"Segoe UI","Noto Sans","Noto Naskh Arabic","Vazirmatn",Tahoma,sans-serif';
 
-  // ---------- points on sphere ----------
-  var N = WORDS.length;
+  // ترتیب تصادفی قطعی واژه‌ها
+  var ORDER = (function () {
+    var idx = [];
+    for (var i = 0; i < WORDS.length; i++) idx.push(i);
+    var s = 1337;
+    for (var k = idx.length - 1; k > 0; k--) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      var j = s % (k + 1);
+      var t = idx[k]; idx[k] = idx[j]; idx[j] = t;
+    }
+    return idx;
+  })();
+
+  // ---------- نقشهٔ خشکی‌ها (۱۸۰×۹۰، equirectangular، ۱ بیت در هر خانه) ----------
+  var MW = 360, MH = 180;
+  var MASK_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADf//8AAf///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////D//////n/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gf/x////////wAAAAAbgAAB4AAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAf//8A///////+AAAAB/ngAAAAAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAcH3Hv/5////////8AAAAA/gAAAAAAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAcIAAQP/AH///////+AAAAAPCAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADwDAc+f+AP///////4AAAAAAAAAAAAAB4AAAAB/8AAAAAAAAAAAAAAAAAAAAAH9wc374AAAf/////8AAAAAAAAAAAAH4AAAA////AAAB/gAAAAAAAAAAAAAAAAwAAA/QAAAH/////8AAAAAAAAAAAAOAAAAP///wAAAAAAAAAAAAAAAAAAAAP8AYe+c3AAAD/////4AAAAAAAAAAAA4AAAH////++HgAOAAAAAAAAAAAAAAAfv+4+w/4gAAB/////wAAAAAAAAAAADwAHgH///////4AfgAAAAAgHwAAAAAAPf/4O4//9AAB/////wAAAAAAAAAAADwAPb////////4m//gAAAAAAAf+AAAAAA/+A8f//4AB////8gAAAAAAA/gAAAAAfv/////////////8AAAAAB///+H//H/+PeDwf+AA3////AAAAAAA//4AAAA8fv///////////////P8f///////////////////////////////8AAAP/84AYIAAAAAAAAAAAAAAAAAD///////////////////////////////wAAABzAAAAYAAAAAAAAAAAAAAAAABH//////////////////////////////gAAGBwAAAAgAAAAAAAAAAAAAAAAAgP//////////////////////////////ADgB8AAAAAAAAAAAAAAAAAAAAAAAAgEf///////////zw7/AAP/gAAP4AAAB/4/+f//////////////////////8AMAf//////////+DIA/gAH/gAAAAAAAH/z/////////////////////////+AAH///////////8AwgOAAD+AAAAAAAA//H/////////////////////////6AAP///////////wAA/AAAB+AAAAAAAB/+H//////////////////////nP+AAAH//z////////wAA/wAAAOAAAAAAAB//D/////////////////////+A/4AAAA/zAD///////gAA/4wAAAAAAAAAAB//Ab///////////////////+eDgAAAAABwAA///////4AA/94AAAAAAAAAYA5+A///////////////////4AAHAAAAAADcAAD//////4AAf/8AAAAAAAAA8AC+C///////////////////wAAfgAAAAAMAAAA///////wAf/8AAAAAAAAA4AO8H///////////////////AAA/gAAAABgAAAA///////8A///AAAAAAAAA8ANwH//////////////////8AAB/AAAAAEAAAAAf///////z///4AAAAAAAHOAEDv//////////////////+AAA+AAAAAAAAAABH///////x///8AAAAAAAHHAf/////////////////////6AA8AAAAAAAAAAAD///////x///8AAAAAAAGPz//////////////////////6AAwAAAAAAAAAAAD///////9///6AAAAAAAAPj//////////////////////6AAQAAAAAAAAAAAC///////////EAAAAAAAAYf//////////////////////7AAAAAAAAAAAAAABv////////+MNAAAAAAAAD///////////////////////zAAAAAAAAAAAAAAAH////////7gfgAAAAAAAf///////////////////////yAAAAAAAAAAAAAAAL/////////gCgAAAAAAAH///////////////////////iAAAAAAAAAAAAAAAP/////////pAAAAAAAAAD/////uP/x//////////////DAAAAAAAAAAAAAAAP/////////+AAAAAAAAAB//v//Gf/B/////////////+AAAAAAAAAAAAAAAAP////////8wAAAAAAAAAB//H/+AP+P/////////////8CAAAAAAAAAAAAAAAP////////wAAAAAAAAADj/jz/8AD/H/////////////4HgAAAAAAAAAAAAAAP////////gAAAAAAAAAH/4Bw/8AA/B////////////+APAAAAAAAAAAAAAAAP////////gAAAAAAAAAH/wA8f8Ph/g////////////8AAAAAAAAAAAAAAAAAP///////8AAAAAAAAAAH/gMHfJ///x///////////v4AMAAAAAAAAAAAAAAAP///////8AAAAAAAAAAH/AMCOP///h//////////+JwAMAAAAAAAAAAAAAAAH///////4AAAAAAAAAAH/AAAHH///g//////////8BwAIAAAAAAAAAAAAAAAH///////wAAAAAAAAAAH+AAYGH///w//////////+w4A4AAAAAAAAAAAAAAAD///////wAAAAAAAAAAAgf+ACBs//////////////g4D4AAAAAAAAAAAAAAAB///////wAAAAAAAAAAAj/+AAAA//////////////AYf4AAAAAAAAAAAAAAAA///////gAAAAAAAAAAB//8AAAA//////////////Ah2AAAAAAAAAAAAAAAAAP/////+AAAAAAAAAAAD//+AAAB//////////////gDwAAAAAAAAAAAAAAAAAH/////8AAAAAAAAAAAH///4GAB//////////////gDAAAAAAAAAAAAAAAAAAG/////4AAAAAAAAAAAP///8P4h//////////////wCAAAAAAAAAAAAAAAAAACf////4AAAAAAAAAAAP////v////////////////gAAAAAAAAAAAAAAAAAAABP//hgYAAAAAAAAAAAP//////3//P///////////wAAAAAAAAAAAAAAAAAAAAv//AAYAAAAAAAAAAAf//////9//H///////////wAAAAAAAAAAAAAAAAAAAB3/+AAcAAAAAAAAAAB///////4//h///////////gAAAAAAAAAAAAAAAAAAAAR/+AANAAAAAAAAAAD///////8//wH//////////AAAAAAAAAAAAAAAAAAAAAJ/+AAEAAAAAAAAAAH///////+f/0B/////////+AAAAAAAAAAAAAAAAAAAAAI/8AAAAAAAAAAAAAH///////+f/44Af///////+QAAAAAAAAAAAAAAAAAAAAAf8AAAAAAAAAAAAAP////////H//+AP///////4gAAAAAAAAAAAAAAAAAAAAAP8AAuAAAAAAAAAAP////////H///AD///v///ggAAAAAAAAAAAAAAAAAAAAAH+AABgAAAAAAAAAf////////n//+AD//4P//YAAAAAAAAAAAAAAAAAAAAAAAP+A4AYAAAAAAAAAP////////j//+AAf/4H/+AAAAAAAAAAAAAAAAgAAAAAAAH/B4ABwAAAAAAAAP////////h//8AAf/gD/8YAAAAAAAAAAAAAAAAAAAAAAAD/nwAD9AAAAAAAAP////////x//4AAf/AD/8QAAAAAAAAAAAAAAAAAAAAAAAAf/wAAAAAAAAAAAP////////4//gAAf+AD/+AAwAAAAAAAAAAAAAAAAAAAAAAH/wAAAAAAAAAAAf////////4f+AAAf8AD//AAwAAAAAAAAAAAAAAAAAAAAAAAH/AAAAAAAAAAAf////////8f8AAAPwAAP/gAwAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAf////////+fgAAAPwAAP/gAwAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAf/////////eAAAAHwAAP/gAMAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAf/////////gAAAAHwAAM/gACAAAAAAAAAAAAAAAAAAAAAAAADABAAAAAAAAAP/////////gYAAADwAAEfgAJAAAAAAAAAAAAAAAAAAAAAAAADgPfOAAAAAAAH/////////34AAADwAAIOABAAAAAAAAAAAAAAAAAAAAAAAAAAyPf+AAAAAAAD//////////4AAADoAAIEACBAAAAAAAAAAAAAAAAAAAAAAAAA8///AAAAAAAB//////////wAAABIAAMAAAFAAAAAAAAAAAAAAAAAAAAAAAAAE///gAAAAAAB//////////wAAAAMAAEAAALgAAAAAAAAAAAAAAAAAAAAAAAAAf//wAAAAAAAf/////////gAAAAMAADAAMCAAAAAAAAAAAAAAAAAAAAAAAAAA////gAAAAAAP/B///////gAAAAAAADgAOAAAAAAAAAAAAAAAAAAAAAAAAAAAf///wAAAAAACAA///////AAAAAAAAxgA+AAAAAAAAAAAAAAAAAAAAAAAAAAAf///4AAAAAAAAAD/////+AAAAAAAAZgB4AAAAAAAAAAAAAAAAAAAAAAAAAAB////4AAAAAAAAAD/////8AAAAAAAAMwH8AAAAAAAAAAAAAAAAAAAAAAAAAAB////8AAAAAAAAAH/////4AAAAAAAAHQf8AIAAAAAAAAAAAAAAAAAAAAAAAAD////8AAAAAAAAAH/////gAAAAAAAAHgf88IAAAAAAAAAAAAAAAAAAAAAAAAD////+AAAAAAAAAH/////AAAAAAAAADwf8AAgAAAAAAAAAAAAAAAAAAAAAAAH/////4AAAAAAAAH/////AAAAAAAAABwP5wBwAAAAAAAAAAAAAAAAAAAAAAAH/////6AAAAAAAAD////+AAAAAAAAAB8P5wATwAAAAAAAAAAAAAAAAAAAAAAD//////4AAAAAAAB////8AAAAAAAAAA8AxQif+AAAAAAAAAAAAAAAAAAAAAAH//////8AAAAAAAB////4AAAAAAAAAAcAAIAD/gAAAAAAAAAAAAAAAAAAAAAH///////gAAAAAAA////4AAAAAAAAAAMAAIAI/ywAAAAAAAAAAAAAAAAAAAAH///////gAAAAAAA////4AAAAAAAAAADgAAAI/8BAAAAAAAAAAAAAAAAAAAAD///////gAAAAAAAf///4AAAAAAAAAAB+AAAA/4AIAAAAAAAAAAAAAAAAAAAB///////gAAAAAAAf///4AAAAAAAAAAAAmogAOMAAAAAAAAAAAAAAAAAAAAAB///////AAAAAAAAf///8AAAAAAAAAAAABCAAAGADAAAAAAAAAAAAAAAAAAAA///////AAAAAAAAf///8AAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAf/////+AAAAAAAAP///8AAAAAAAAAAAAAAAgCAAAAAAAAAAAAAAAAAAAAAAAf/////8AAAAAAAAf///+AQAAAAAAAAAAAAB+CAAAAAAAAAAAAAAAAAAAAAAAP/////4AAAAAAAAf///+AQAAAAAAAAAAAAD8DAAAAAAAAAAAAAAAAAAAAAAAP/////4AAAAAAAA////+AwAAAAAAAAAAAA38DgAAAAAAAAAAAAAAAAAAAAAAH/////4AAAAAAAA////8BwAAAAAAAAAAAD/8DgAAAAA///////////////////////////////////////////////////////////+AAAAAAAAAAAAAAAAAAf////4AAAAAAAA////wPgAAAAAAAAAAAP//3wAAAACAAAAAAAAAAAAAAAAAAP////wAAAAAAAA////APgAAAAAAAAAAAP///wAAAAAAAAAAAAAAAAAAAAAAAP////wAAAAAAAAf//+APgAAAAAAAAAAAf///4AAAAAAAAAAAAAAAAAAAAAAAP////wAAAAAAAAf//+APgAAAAAAAAAAD////+AAIAAAAAAAAAAAAAAAAAAAAP////gAAAAAAAAP//+AfAAAAAAAAAAAf////+AAEAAAAAAAAAAAAAAAAAAAAP////AAAAAAAAAP///AfAAAAAAAAAAA//////AAAAAAAAAAAAAAAAAAAAAAAP///4AAAAAAAAAP//+APAAAAAAAAAAA//////gAAAAAAAAAAAAAAAAAAAAAAf///gAAAAAAAAAH//+AOAAAAAAAAAAB//////wAAAAAAAAAAAAAAAAAAAAAAf///AAAAAAAAAAH//4AEAAAAAAAAAAA//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAH//4AAAAAAAAAAAAB//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAH//4AAAAAAAAAAAAA//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAD//wAAAAAAAAAAAAAf/////8AAAAAAAAAAAAAAAAAAAAAAf//8AAAAAAAAAAB//gAAAAAAAAAAAAAf/////4AAAAAAAAAAAAAAAAAAAAAA///8AAAAAAAAAAB//gAAAAAAAAAAAAAf/////4AAAAAAAAAAAAAAAAAAAAAA///4AAAAAAAAAAA//AAAAAAAAAAAAAAP/////4AAAAAAAAAAAAAAAAAAAAAAf//wAAAAAAAAAAA/+AAAAAAAAAAAAAAP/AP//wAAAAAAAAAAAAAAAAAAAAAA///gAAAAAAAAAAA/4AAAAAAAAAAAAAAf8AG//gAAAAAAAAAAAAAAAAAAAAAA//3AAAAAAAAAAAAYAAAAAAAAAAAAAAAOAAF//gAAAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AAABAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAgAAAAAAAAAAAAAAAAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAQAAAAAAAAAAAAAAAAAB//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABYAAAAcAAAAAAAAAAAAAAAAAB/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAD/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAADQAAAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAHAAAAAAAAAAAAAAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAOAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAH4AAAAAAB4HgAD8AAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAA//AAAD//////////wAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAf///4Af///////////AAAAAAAAAAAAAAAAAAAAAAAz4AAAAAAAAAAAAAAAPz////8B/////////////wAAAAAAAAAAAAAAAAAAAAA78AAAAAAAAAAA8/8///////wf/////////////+AAAAAAAAAAAAAAAAAAAAH9+AAAAAAAAZ////////////w////////////////4AAAAAAAAAAAAAAAAAAAB+AAAAAAAB//////////////////////////////4AAAAAAAAABmAAB8f+HB/+AAAAAAAP//////////////////////////////gAAAAAAAAP/c/oAf/////4AAAAAAAP/////////////////////////////8AAAAAAAD/////////////gAAAAAAB//////////////////////////////wAAAAAAAD////////////wAAAAAAP///////////////////////////////wAAAAAD/////////////4AAAAAAD////////////////////////////////wAAAADh/////////////AAAAB8A/////////////////////////////////+AAAAA4Af///////////gAAAH+AA///////////////////////////////+AAAAAAAAH///////////+A/A/wAA///////////////////////////////8AAAAAAAf//////////////gAAAf////////////////////////////////+AAAAAAAH///////////////h////////////////////////////////////wAAAAAAP/////////////////////////////////////////////////////gA+/gAAH///////////////////////////////////////////////gAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  var MBITS = (function () {
+    var bin = atob(MASK_B64), s = '';
+    for (var i = 0; i < bin.length; i++) {
+      var b = bin.charCodeAt(i);
+      for (var k = 7; k >= 0; k--) s += ((b >> k) & 1);
+    }
+    return s;
+  })();
+
+  function isLand(x, y, z) {
+    var lat = Math.asin(y < -1 ? -1 : (y > 1 ? 1 : y)) * 57.29577951308232;
+    var lon = Math.atan2(z, x) * 57.29577951308232;
+    var row = Math.floor(((90 - lat) / 180) * MH);
+    var col = Math.floor(((lon + 180) / 360) * MW);
+    if (row < 0) row = 0; else if (row >= MH) row = MH - 1;
+    col = ((col % MW) + MW) % MW;
+    return MBITS.charCodeAt(row * MW + col) === 49;
+  }
+
+  // ---------- واژه‌ها روی خشکی‌ها: کرهٔ زمین از متن ----------
+  var CAND = 20000;
   var GA = Math.PI * (3 - Math.sqrt(5));
-  var pts = [];
-  for (var i = 0; i < N; i++) {
-    var y = 1 - (i / (N - 1)) * 2;
-    var r = Math.sqrt(Math.max(0, 1 - y * y));
+  var landPts = [], seaPts = [];
+
+  for (var i = 0; i < CAND; i++) {
+    var yy = 1 - (i / (CAND - 1)) * 2;
+    var rr = Math.sqrt(Math.max(0, 1 - yy * yy));
     var th = GA * i;
-    pts.push({
-      w: WORDS[i],
-      x: Math.cos(th) * r,
-      y: y,
-      z: Math.sin(th) * r,
-      hue: 208 + 128 * (1 - (y + 1) / 2),   // آبی → صورتی
-      sx: 0, sy: 0, sc: 0, d: 0, t: 0
-    });
+    var px = Math.cos(th) * rr, pz = Math.sin(th) * rr;
+
+    // مختصات مماسی روی سطح کره: u به سمت شرق، v به سمت شمال
+    var ux = pz, uy = 0, uz = -px;
+    var ul = Math.sqrt(ux * ux + uz * uz);
+    if (ul < 1e-6) { ux = 1; uz = 0; ul = 1; }
+    ux /= ul; uz /= ul;
+    var vx = yy * uz - pz * uy;
+    var vy = pz * ux - px * uz;
+    var vz = px * uy - yy * ux;
+
+    var rec = {
+      x: px, y: yy, z: pz,
+      ux: ux, uy: uy, uz: uz, vx: vx, vy: vy, vz: vz,
+      hue: 208 + 128 * (1 - (yy + 1) / 2),   // آبی → صورتی
+      sx: 0, sy: 0, ma: 0, mb: 0, mc: 0, md: 0,
+      nz: 0, ndl: 0, depth: 0, k: 0, land: false, w: ''
+    };
+    if (isLand(px, yy, pz)) landPts.push(rec); else seaPts.push(rec);
+  }
+
+  // چینش منظم: هر چند نقطه یکی، تا متن‌ها روی قاره‌ها پر شوند
+  function take(arr, want) {
+    var out = [], stride = Math.max(1, Math.floor(arr.length / want));
+    for (var i = 0; i < arr.length; i += stride) out.push(arr[i]);
+    return out;
+  }
+  var LAND_N = 1500, SEA_N = 420;
+  var landList = take(landPts, LAND_N);
+  var seaList = take(seaPts, SEA_N);
+  var pts = landList.concat(seaList);
+
+  // اندازهٔ واژه‌ها بر حسب واحد کره (شعاع = ۱)
+  var FSL = 100, ARC_H = 0.034, ARC_MAXW = 0.15;
+  ctx.font = '800 ' + FSL + 'px ' + FONT;
+  for (var wi = 0; wi < pts.length; wi++) {
+    var pt = pts[wi];
+    pt.w = WORDS[ORDER[wi % ORDER.length]];
+    pt.land = wi < landList.length;
+    var wpx = ctx.measureText(pt.w).width || FSL;
+    var kk = ARC_H / FSL;
+    if (wpx * kk > ARC_MAXW) kk = ARC_MAXW / wpx;
+    pt.k = kk;
   }
 
   // ---------- canvas sizing ----------
@@ -91,7 +173,7 @@
   }
   resize();
   window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', function(){ setTimeout(resize, 180); });
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 180); });
 
   // ---------- state ----------
   var CAM = 3.2;
@@ -102,10 +184,196 @@
   var dragging = false;
   var list = [];
 
+  // نور از بالا-چپ، در فضای دید
+  var LX = -0.45, LY = 0.58, LZ = 0.68;
+
+  // مقادیر جاری دوربین که توابع کمکی می‌خوانند
+  var cosY = 1, sinY = 0, cosX = 1, sinX = 0, fNow = 0, RNow = 0;
+
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function smooth(e0, e1, x) {
     var t = clamp((x - e0) / (e1 - e0), 0, 1);
     return t * t * (3 - 2 * t);
+  }
+
+  // ---------- helpers ----------
+  var GP = { sx: 0, sy: 0, nz: 0 }, GQ = { sx: 0, sy: 0, nz: 0 };
+
+  function projPoint(x0, y0, z0, out) {
+    var x = x0 * cosY + z0 * sinY;
+    var z = -x0 * sinY + z0 * cosY;
+    var y = y0 * cosX - z * sinX;
+    var zc = y0 * sinX + z * cosX;
+    out.nz = zc;
+    if (zc < 0.02) return false;
+    var sc = fNow / (CAM - zc);
+    out.sx = cx + x * sc;
+    out.sy = cy + y * sc;
+    return true;
+  }
+
+  function atmosphere(R) {
+    var g = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.55);
+    g.addColorStop(0, 'rgba(90,140,255,0)');
+    g.addColorStop(0.55, 'rgba(90,150,255,0.04)');
+    g.addColorStop(0.78, 'rgba(120,190,255,0.22)');
+    g.addColorStop(0.90, 'rgba(190,150,255,0.16)');
+    g.addColorStop(0.96, 'rgba(255,130,210,0.10)');
+    g.addColorStop(1, 'rgba(120,160,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.55, 0, 6.283185307);
+    ctx.fill();
+  }
+
+  function globeBody(R) {
+    var g = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.36, R * 0.04,
+                                     cx, cy, R * 1.02);
+    g.addColorStop(0, 'rgba(38,48,104,0.90)');
+    g.addColorStop(0.50, 'rgba(17,20,58,0.92)');
+    g.addColorStop(0.86, 'rgba(9,9,28,0.94)');
+    g.addColorStop(1, 'rgba(5,4,16,0.96)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 6.283185307);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  function graticule(R) {
+    var step = 4 * Math.PI / 180, m, lon, a, lat, cl, sl, cla, sla, ok, prev;
+    ctx.lineWidth = Math.max(0.6, R * 0.0032);
+    ctx.strokeStyle = 'rgba(120,170,255,0.09)';
+    ctx.beginPath();
+    for (m = 0; m < 12; m++) {           // نصف‌النهارها
+      lon = m * Math.PI / 6;
+      cl = Math.cos(lon); sl = Math.sin(lon);
+      prev = false;
+      for (lat = -Math.PI / 2; lat <= Math.PI / 2 + 1e-9; lat += step) {
+        cla = Math.cos(lat); sla = Math.sin(lat);
+        ok = projPoint(cla * cl, sla, cla * sl, GP);
+        if (ok && prev) { ctx.moveTo(GQ.sx, GQ.sy); ctx.lineTo(GP.sx, GP.sy); }
+        if (ok) { GQ.sx = GP.sx; GQ.sy = GP.sy; }
+        prev = ok;
+      }
+    }
+    for (m = -5; m <= 5; m++) {          // مدارها
+      lat = m * 15 * Math.PI / 180;
+      cla = Math.cos(lat); sla = Math.sin(lat);
+      prev = false;
+      for (a = 0; a <= Math.PI * 2 + 1e-9; a += step) {
+        ok = projPoint(cla * Math.cos(a), sla, cla * Math.sin(a), GP);
+        if (ok && prev) { ctx.moveTo(GQ.sx, GQ.sy); ctx.lineTo(GP.sx, GP.sy); }
+        if (ok) { GQ.sx = GP.sx; GQ.sy = GP.sy; }
+        prev = ok;
+      }
+    }
+    ctx.stroke();
+  }
+
+  // واژه‌ها، هر کدام روی صفحهٔ مماس کره — همان‌طور که روی سطح زمین می‌بینیم
+  function words() {
+    var i, p;
+    list.length = 0;
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      var x = p.x * cosY + p.z * sinY;
+      var z = -p.x * sinY + p.z * cosY;
+      var y = p.y * cosX - z * sinX;
+      var zc = p.y * sinX + z * cosX;
+      if (zc < 0.10) continue;                       // پشت کره و لبه
+      var depth = CAM - zc;
+      var sc = fNow / depth;
+      var sx = cx + x * sc, sy = cy + y * sc;
+      if (sx < -260 || sx > W + 260 || sy < -160 || sy > H + 160) continue;
+
+      var uz0 = -p.ux * sinY + p.uz * cosY;
+      var ux = p.ux * cosY + p.uz * sinY;
+      var uy = p.uy * cosX - uz0 * sinX;
+      var uz = p.uy * sinX + uz0 * cosX;
+      var vz0 = -p.vx * sinY + p.vz * cosY;
+      var vx = p.vx * cosY + p.vz * sinY;
+      var vy = p.vy * cosX - vz0 * sinX;
+      var vz = p.vy * sinX + vz0 * cosX;
+
+      // ژاکوبین نگاشت پرسپکتیو: برگردان متن به صفحهٔ مماس
+      var inv = fNow / depth, inv2 = inv / depth;
+      p.ma = inv * ux + inv2 * x * uz;
+      p.mb = inv * uy + inv2 * y * uz;
+      p.mc = inv * vx + inv2 * x * vz;
+      p.md = inv * vy + inv2 * y * vz;
+      p.sx = sx; p.sy = sy; p.nz = zc;
+      p.depth = depth;
+      p.ndl = x * LX + y * LY + zc * LZ;
+      list.push(p);
+    }
+    list.sort(function (a, b) { return b.depth - a.depth; });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + FSL + 'px ' + FONT;
+
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      var fade = smooth(0.10, 0.46, p.nz);
+      if (fade <= 0.01) continue;
+      var lit = p.ndl > 0 ? p.ndl : 0;
+      var kk = p.k;
+      ctx.setTransform(dpr * kk * p.ma, dpr * kk * p.mb,
+                       dpr * kk * p.mc, dpr * kk * p.md,
+                       dpr * p.sx, dpr * p.sy);
+      var hue = p.land ? p.hue - 10 : p.hue;
+      var light = p.land ? (52 + 42 * lit) : (30 + 28 * lit);
+      var sat = p.land ? 90 : 62;
+      var op = fade * (p.land ? 0.97 : 0.30);
+      ctx.fillStyle = 'hsla(' + hue.toFixed(0) + ',' + sat + '%,' +
+        light.toFixed(0) + '%,' + op.toFixed(3) + ')';
+      ctx.fillText(p.w, 0, 0);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function lighting(R) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 6.283185307);
+    ctx.clip();
+
+    var g = ctx.createRadialGradient(cx - R * 0.40, cy - R * 0.42, R * 0.20,
+                                     cx - R * 0.12, cy - R * 0.12, R * 1.30);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.55, 'rgba(3,2,14,0.26)');
+    g.addColorStop(1, 'rgba(2,1,10,0.62)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+    ctx.globalCompositeOperation = 'lighter';
+    var s = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.40, 0,
+                                     cx - R * 0.38, cy - R * 0.40, R * 0.80);
+    s.addColorStop(0, 'rgba(160,205,255,0.22)');
+    s.addColorStop(0.35, 'rgba(90,140,255,0.07)');
+    s.addColorStop(1, 'rgba(90,140,255,0)');
+    ctx.fillStyle = s;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+  }
+
+  function rim(R) {
+    ctx.globalCompositeOperation = 'lighter';
+    try {
+      var cg = ctx.createConicGradient(rotY * 0.5, cx, cy);
+      cg.addColorStop(0, 'rgba(120,200,255,0.55)');
+      cg.addColorStop(0.35, 'rgba(170,140,255,0.30)');
+      cg.addColorStop(0.65, 'rgba(255,130,205,0.55)');
+      cg.addColorStop(1, 'rgba(120,200,255,0.55)');
+      ctx.strokeStyle = cg;
+    } catch (err) {
+      ctx.strokeStyle = 'rgba(150,180,255,0.4)';
+    }
+    ctx.lineWidth = Math.max(1, R * 0.014);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 6.283185307);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   // ---------- render ----------
@@ -124,48 +392,20 @@
     rotX = clamp(rotX + velX * dt, -0.95, 0.95);
     zoom += (targetZoom - zoom) * Math.min(1, dt * 9);
 
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    var f = Math.min(W, H) * 0.92 * zoom;
-    var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-    var cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    cosY = Math.cos(rotY); sinY = Math.sin(rotY);
+    cosX = Math.cos(rotX); sinX = Math.sin(rotX);
+    fNow = Math.min(W, H) * 0.92 * zoom;
+    RNow = fNow / Math.sqrt(CAM * CAM - 1);
 
-    list.length = 0;
-    for (var i = 0; i < pts.length; i++) {
-      var p = pts[i];
-      var x = p.x * cosY + p.z * sinY;
-      var z = -p.x * sinY + p.z * cosY;
-      var yy = p.y * cosX - z * sinX;
-      var zz = p.y * sinX + z * cosX;
-      var depth = CAM - zz;
-      if (depth < 0.4) continue;
-      var sc = f / depth;
-      p.sx = cx + x * sc;
-      p.sy = cy + yy * sc;
-      p.sc = sc;
-      p.d = depth;
-      p.t = (zz + 1) / 2;
-      if (p.sx < -300 || p.sx > W + 300 || p.sy < -200 || p.sy > H + 200) continue;
-      list.push(p);
-    }
-    list.sort(function (a, b) { return b.d - a.d; });
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    for (var k = 0; k < list.length; k++) {
-      var q = list[k];
-      if (q.t < 0.3) continue;
-      var a = 0.09 + 0.91 * smooth(0.3, 0.86, q.t);
-      var size = Math.max(7, 0.09 * q.sc);
-      var light = 60 + 20 * q.t;
-      ctx.font = '700 ' + size.toFixed(1) + 'px ' + FONT;
-      ctx.fillStyle = 'hsla(' + q.hue.toFixed(0) + ',100%,' + light.toFixed(0) + '%,' + a.toFixed(3) + ')';
-      ctx.shadowColor = 'hsla(' + q.hue.toFixed(0) + ',100%,66%,' + (0.5 * a).toFixed(3) + ')';
-      ctx.shadowBlur = size * 0.65;
-      ctx.fillText(q.w, q.sx, q.sy);
-    }
-    ctx.shadowBlur = 0;
+    atmosphere(RNow);
+    globeBody(RNow);
+    graticule(RNow);
+    words();
+    lighting(RNow);
+    rim(RNow);
 
     requestAnimationFrame(frame);
   }
